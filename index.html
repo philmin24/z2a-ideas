@@ -159,9 +159,37 @@
           <span class="gemini-rule-title">Gemini Memory Instruction</span>
           <button id="copy-rule-btn" class="copy-chip" type="button">Copy</button>
         </div>
-        <p id="gemini-rule-text" class="gemini-rule-text">Whenever I ask to add a Zero to Antigravity (or Z2A) video idea, save it to Google Tasks using the exact format: [Z2A] &lt;Topic Title&gt; | &lt;minutes&gt;m | &lt;1-5&gt;. If I don't mention the video length or difficulty rating, guestimate realistic render minutes and difficulty (1 to 5) automatically. When I ask to delete or remove a Z2A idea, delete that task from Google Tasks.</p>
+        <p id="gemini-rule-text" class="gemini-rule-text">Whenever I ask to add a Zero to Antigravity (or Z2A) video idea, save it to Google Tasks using the exact title format: [Z2A] &lt;Topic Title&gt; | &lt;minutes&gt;m | &lt;1-5&gt;. If I don't mention the video length or difficulty rating, guestimate realistic render minutes and difficulty (1 to 5) automatically. Always put a concise 2–4 line "How to build / video plan" description in the Google Task's notes/details field (or as a 4th | section if notes aren't supported). When I ask to delete a Z2A idea, delete that task from Google Tasks.</p>
       </div>
     </form>
+  </aside>
+
+  <!-- Idea Detail Bottom Sheet -->
+  <div id="detail-backdrop" class="sheet-backdrop" hidden></div>
+  <aside id="detail-sheet" class="sheet detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header detail-header">
+      <span class="detail-eyebrow">Video Idea</span>
+      <div class="detail-header-actions">
+        <button id="copy-detail-btn" class="copy-chip" type="button">Copy</button>
+        <button id="close-detail-btn" class="icon-btn icon-btn-sm" type="button" aria-label="Close idea details">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="detail-body">
+      <h2 id="detail-title" class="detail-title"></h2>
+      <div id="detail-meta" class="detail-meta"></div>
+
+      <div class="detail-section">
+        <span class="detail-section-label">How to Build</span>
+        <div id="detail-description" class="detail-description"></div>
+      </div>
+    </div>
   </aside>
 
   <!-- Subtle Toast -->
