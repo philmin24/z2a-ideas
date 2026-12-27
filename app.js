@@ -12,31 +12,37 @@ const PREVIEW_TASKS = [
   {
     id: "demo-1",
     rawTitle: "[Z2A] Auto-sort Gmail receipts into a monthly tax tracker | 8m | 2",
+    notes: "Hook: Stop manually hunting PDF invoices every tax season.\nBuild: 1) Pull all receipt emails from Gmail via Antigravity. 2) Extract vendor, date & total into a clean CSV. 3) Generate a private local monthly summary dashboard.",
     updated: "2026-12-27T07:00:00.000Z",
   },
   {
     id: "demo-2",
     rawTitle: "[Z2A] Turn messy meeting voice memos into clean follow-up emails | 6m | 1",
+    notes: "Hook: Drop raw voice memo audio into a folder and get ready-to-send client recaps.\nBuild: 1) Transcribe & extract action items. 2) Draft clean follow-up emails per attendee. 3) Save as a reusable 1-click Skill.",
     updated: "2026-12-27T06:30:00.000Z",
   },
   {
     id: "demo-3",
     rawTitle: "[Z2A] Build a personal price-drop monitor that emails you deals | 11m | 4",
+    notes: "Hook: Track 15 product pages without paying for tracker extensions.\nBuild: 1) Use real browser automation to scrape live prices. 2) Compare against target prices in a local JSON log. 3) Trigger a Gmail alert on drops.",
     updated: "2026-12-27T05:15:00.000Z",
   },
   {
     id: "demo-4",
     rawTitle: "[Z2A] Batch-rename & organize 500 messy download folder files | 7m | 2",
+    notes: "Hook: Turn a chaotic Downloads folder into date-sorted folders in 60 seconds.\nBuild: 1) Inspect PDFs/images locally. 2) Rename by content + date. 3) Package into a reusable weekly cleaner Skill.",
     updated: "2026-12-26T22:00:00.000Z",
   },
   {
     id: "demo-5",
     rawTitle: "[Z2A] Build a Gemini-connected Android PWA with zero servers | 14m | 5",
+    notes: "Hook: Control your own custom phone app by talking to Gemini for $0/mo.\nBuild: 1) Use Google Tasks + 30-line Apps Script bridge. 2) Generate clean PWA + Android icons. 3) Push to GitHub Pages and install on Android Chrome.",
     updated: "2026-12-26T18:40:00.000Z",
   },
   {
     id: "demo-6",
     rawTitle: "[Z2A] Auto-generate weekly YouTube competitor research briefs | 9m | 3",
+    notes: "Hook: Spot breakout videos in your niche automatically every Sunday.\nBuild: 1) Open 10 channel pages in the browser. 2) Compare view velocity vs subscriber ratio. 3) Output a sortable offline opportunity board.",
     updated: "2026-12-26T14:20:00.000Z",
   },
 ];
@@ -67,6 +73,13 @@ const els = {
   demoModeBtn: document.getElementById("demo-mode-btn"),
   copyRuleBtn: document.getElementById("copy-rule-btn"),
   geminiRuleText: document.getElementById("gemini-rule-text"),
+  detailBackdrop: document.getElementById("detail-backdrop"),
+  detailSheet: document.getElementById("detail-sheet"),
+  closeDetailBtn: document.getElementById("close-detail-btn"),
+  copyDetailBtn: document.getElementById("copy-detail-btn"),
+  detailTitle: document.getElementById("detail-title"),
+  detailMeta: document.getElementById("detail-meta"),
+  detailDescription: document.getElementById("detail-description"),
   toast: document.getElementById("toast"),
   ptrIndicator: document.getElementById("ptr-indicator"),
 };
@@ -74,6 +87,7 @@ const els = {
 // App State
 const state = {
   items: [],
+  activeDetailIdea: null,
   sortMode: loadSortMode(),
   endpoint: localStorage.getItem(STORAGE_KEYS.ENDPOINT) || "",
   secret: localStorage.getItem(STORAGE_KEYS.SECRET) || "",
@@ -196,41 +210,62 @@ function renderIdeas() {
 
   sorted.forEach((idea, index) => {
     const li = document.createElement("li");
-    li.className = "idea-card";
+    li.className = idea.description ? "idea-card has-notes" : "idea-card";
     li.style.animationDelay = `${Math.min(index * 24, 180)}ms`;
+    li.setAttribute("role", "button");
+    li.setAttribute("tabindex", "0");
+    li.setAttribute("aria-label", `View build details for ${idea.title}`);
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "idea-title-row";
 
     const titleEl = document.createElement("h2");
     titleEl.className = "idea-title";
     titleEl.textContent = idea.title;
 
+    const chevronHtml = `<svg class="idea-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7.5 4.5 13 10 7.5 15.5"/></svg>`;
+
+    titleRow.appendChild(titleEl);
+    titleRow.insertAdjacentHTML("beforeend", chevronHtml);
+
     const metaEl = document.createElement("div");
     metaEl.className = "idea-meta";
+    metaEl.innerHTML = `${renderLengthPill(idea.minutesLabel)}${renderStars(idea.rating)}`;
 
-    const lengthHtml = idea.minutesLabel
-      ? `<span class="length-pill" aria-label="Estimated render length ${idea.minutesLabel}">
-           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-             <circle cx="12" cy="12" r="9"/>
-             <polyline points="12 7 12 12 15.5 14"/>
-           </svg>
-           <span>${escapeHtml(idea.minutesLabel)}</span>
-         </span>`
-      : `<span class="length-pill is-empty" aria-label="Estimated length not set">
-           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-             <circle cx="12" cy="12" r="9"/>
-             <polyline points="12 7 12 12 15.5 14"/>
-           </svg>
-           <span>—</span>
-         </span>`;
-
-    metaEl.innerHTML = `${lengthHtml}${renderStars(idea.rating)}`;
-
-    li.appendChild(titleEl);
+    li.appendChild(titleRow);
     li.appendChild(metaEl);
+
+    li.addEventListener("click", () => openDetail(idea));
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openDetail(idea);
+      }
+    });
+
     fragment.appendChild(li);
   });
 
   els.list.innerHTML = "";
   els.list.appendChild(fragment);
+}
+
+function renderLengthPill(minutesLabel) {
+  return minutesLabel
+    ? `<span class="length-pill" aria-label="Estimated render length ${escapeHtml(minutesLabel)}">
+         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+           <circle cx="12" cy="12" r="9"/>
+           <polyline points="12 7 12 12 15.5 14"/>
+         </svg>
+         <span>${escapeHtml(minutesLabel)}</span>
+       </span>`
+    : `<span class="length-pill is-empty" aria-label="Estimated length not set">
+         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+           <circle cx="12" cy="12" r="9"/>
+           <polyline points="12 7 12 12 15.5 14"/>
+         </svg>
+         <span>—</span>
+       </span>`;
 }
 
 function escapeHtml(str) {
@@ -407,8 +442,75 @@ els.closeSettingsBtn.addEventListener("click", closeSettings);
 els.settingsBackdrop.addEventListener("click", closeSettings);
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !els.settingsSheet.hidden) {
-    closeSettings();
+  if (e.key === "Escape") {
+    if (!els.settingsSheet.hidden) closeSettings();
+    if (!els.detailSheet.hidden) closeDetail();
+  }
+});
+
+// ==========================================================================
+// Idea Detail Bottom Sheet
+// ==========================================================================
+
+function openDetail(idea) {
+  state.activeDetailIdea = idea;
+  els.detailTitle.textContent = idea.title;
+  els.detailMeta.innerHTML = `${renderLengthPill(idea.minutesLabel)}${renderStars(idea.rating)}`;
+
+  if (idea.description) {
+    els.detailDescription.textContent = idea.description;
+    els.detailDescription.classList.remove("is-empty");
+  } else {
+    els.detailDescription.textContent =
+      "No build description yet. Ask Gemini to add a short build plan to this task's notes in Google Tasks.";
+    els.detailDescription.classList.add("is-empty");
+  }
+
+  els.copyDetailBtn.textContent = "Copy";
+  els.detailBackdrop.hidden = false;
+  els.detailSheet.hidden = false;
+
+  requestAnimationFrame(() => {
+    els.detailBackdrop.classList.add("is-open");
+    els.detailSheet.classList.add("is-open");
+  });
+}
+
+function closeDetail() {
+  els.detailBackdrop.classList.remove("is-open");
+  els.detailSheet.classList.remove("is-open");
+  setTimeout(() => {
+    els.detailBackdrop.hidden = true;
+    els.detailSheet.hidden = true;
+    state.activeDetailIdea = null;
+  }, 260);
+}
+
+els.closeDetailBtn.addEventListener("click", closeDetail);
+els.detailBackdrop.addEventListener("click", closeDetail);
+
+els.copyDetailBtn.addEventListener("click", async () => {
+  const idea = state.activeDetailIdea;
+  if (!idea) return;
+  const metaParts = [];
+  if (idea.minutesLabel) metaParts.push(idea.minutesLabel);
+  if (idea.rating) metaParts.push(`${idea.rating}/5 ★`);
+  const summary = [
+    idea.title,
+    metaParts.length ? metaParts.join(" · ") : "",
+    idea.description ? `\n${idea.description}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  try {
+    await navigator.clipboard.writeText(summary);
+    els.copyDetailBtn.textContent = "Copied";
+    setTimeout(() => {
+      els.copyDetailBtn.textContent = "Copy";
+    }, 1800);
+  } catch {
+    showToast("Could not copy to clipboard");
   }
 });
 
@@ -501,7 +603,7 @@ const PTR_THRESHOLD = 72;
 window.addEventListener(
   "touchstart",
   (e) => {
-    if (window.scrollY === 0 && !state.isSyncing && els.settingsSheet.hidden) {
+    if (window.scrollY === 0 && !state.isSyncing && els.settingsSheet.hidden && els.detailSheet.hidden) {
       ptrStartY = e.touches[0].clientY;
       ptrPulling = true;
     }
