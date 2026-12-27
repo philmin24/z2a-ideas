@@ -126,6 +126,7 @@ export function parseIdeaTask(task, fallbackOrder = 0) {
   }
 
   let titleParts = [];
+  let extraDescParts = [];
   let minutesObj = null;
   let rating = null;
 
@@ -162,7 +163,12 @@ export function parseIdeaTask(task, fallbackOrder = 0) {
         }
       }
       if (!consumed) {
-        titleParts.push(seg);
+        // If we already parsed minutes or rating, treat trailing pipe text as description
+        if (minutesObj || rating !== null) {
+          extraDescParts.push(seg);
+        } else {
+          titleParts.push(seg);
+        }
       }
     }
   } else {
@@ -190,10 +196,12 @@ export function parseIdeaTask(task, fallbackOrder = 0) {
   }
 
   const title = titleParts.join(" — ").trim() || rawTitle || "Untitled idea";
+  const description = [notes, ...extraDescParts].filter(Boolean).join("\n\n").trim();
 
   return {
     id: String(task?.id ?? `idea-${fallbackOrder}`),
     title,
+    description,
     minutes: minutesObj ? minutesObj.value : null,
     minutesLabel: minutesObj ? minutesObj.label : null,
     rating,
