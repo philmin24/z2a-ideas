@@ -288,12 +288,8 @@ async function fetchFromAppsScript(endpoint, secret) {
   }
   url.searchParams.set("_t", String(Date.now()));
 
-  // Simple GET with no custom headers avoids CORS preflight on Google Apps Script
-  const res = await fetch(url.toString(), {
-    method: "GET",
-    redirect: "follow",
-    cache: "no-store",
-  });
+  // Plain GET with no custom headers or cache directives avoids CORS preflight on Apps Script redirects
+  const res = await fetch(url.toString());
 
   if (!res.ok) {
     throw new Error(`Sync failed (HTTP ${res.status})`);
